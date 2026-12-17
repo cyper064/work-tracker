@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Work Tracker</title>
+<style>
+  :root {
+    --bg: #14161a; --panel: #1c1f25; --panel2: #23272f; --line: #2e333d;
+    --text: #e8eaee; --muted: #9aa1ad; --accent: #4fb38a; --accent2: #3a8f6d;
+    --warn: #e0a84f; --danger: #e06060;
+    --sat: #6aa6e8; --sun: #a98be8; --ph: #e0a84f; --eve: #5fc4c4; --ot: #e07a9a; --ord: #8f97a3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 20px 60px; }
+
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  header h1 { font-size: 20px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  header .spacer { flex: 1; }
+  .tabs { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .tabs button { background: none; border: 0; padding: 6px 14px; border-radius: 7px; cursor: pointer; color: var(--muted); }
+  .tabs button.active { background: var(--panel2); color: var(--text); }
+
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 13px; cursor: pointer; }
+  .btn:hover { border-color: #47505e; }
+  .btn.primary { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+  .btn.primary:hover { background: var(--accent); }
+  .btn.ghost { background: none; border-color: transparent; color: var(--muted); }
+  .btn.ghost:hover { color: var(--text); border-color: var(--line); }
+  .btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+  .btn.small { padding: 3px 9px; font-size: 12.5px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+
+  .weeknav { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .weeknav .label { font-size: 16px; font-weight: 600; min-width: 250px; text-align: center; }
+  .weeknav .sub { color: var(--muted); font-size: 12.5px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .stat .k { color: var(--muted); font-size: 12.5px; }
+  .stat .v { font-size: 26px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat.net .v { color: var(--accent); }
+  .stat .s { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  .form { display: grid; grid-template-columns: 150px 100px 100px 90px 90px 1fr auto; gap: 10px; align-items: end; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-calendar-picker-indicator { filter: invert(.8); }
+  .preview { margin-top: 10px; color: var(--muted); font-size: 13px; min-height: 20px; }
+  .preview b { color: var(--text); }
+  .formbtns { display: flex; gap: 6px; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12.5px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; }
+  tr.editing td { background: #23302b; }
+  .actions { white-space: nowrap; text-align: right; }
+  .note { color: var(--muted); font-size: 12.5px; }
+  .empty { color: var(--muted); text-align: center; padding: 22px; }
+
+  .chip { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 20px; margin: 1px 3px 1px 0;
+    border: 1px solid; white-space: nowrap; }
+  .c-ord { color: var(--ord); border-color: #3c424c; }
+  .c-sat { color: var(--sat); border-color: #2f4a66; }
+  .c-sun { color: var(--sun); border-color: #45396a; }
+  .c-ph  { color: var(--ph);  border-color: #6a5330; }
+  .c-eve { color: var(--eve); border-color: #2d5858; }
+  .c-ot  { color: var(--ot);  border-color: #693748; }
+  .daypill { display: inline-block; width: 38px; color: var(--muted); }
+  td.day { white-space: nowrap; }
+  .hol { color: var(--ph); font-size: 12px; }
+
+  .grid2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+  .bdrow { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .bdrow:last-child { border-bottom: 0; }
+  .bdrow .r { color: var(--muted); font-size: 12.5px; }
+
+  .chart { width: 100%; height: 190px; }
+  .chart text { fill: var(--muted); font-size: 10.5px; }
+  .fyrow { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; overflow: auto; padding: 40px 12px; z-index: 10; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; width: 640px; max-width: 100%; padding: 20px 22px; }
+  .modal h3 { margin: 0 0 4px; font-size: 18px; }
+  .modal .intro { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+  .modal h4 { margin: 18px 0 8px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .rates { display: grid; grid-template-columns: 1fr 110px 90px; gap: 8px 10px; align-items: center; }
+  .rates .money { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .rates input, .rates select, .inline input, .inline select { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; width: 100%; }
+  .inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .inline input[type=time] { width: 110px; } .inline input[type=number] { width: 80px; }
+  .holtable { max-height: 230px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .holtable td, .holtable th { padding: 5px 8px; }
+  .holtable input { background: transparent; border: 0; width: 100%; padding: 2px; }
+  .modal .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .check { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  .inline input[type=checkbox], .rates input[type=checkbox] { width: auto; accent-color: var(--accent); }
+  .inline select { width: auto; }
+
+  .badge { display:inline-block; font-size:11.5px; padding:1px 8px; border-radius:20px; border:1px solid #3c424c; color:var(--muted); white-space:nowrap; }
+  .badge.ok { color: var(--accent); border-color: #2f5a48; }
+  .badge.warn { color: var(--warn); border-color: #6a5330; }
+  .badge.slip { color: var(--sat); border-color: #2f4a66; }
+  .cmp td, .cmp th { padding: 6px 6px; }
+  .diff-ok { color: var(--accent); } .diff-bad { color: var(--warn); }
+  .msg { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .msg.warn { color: var(--warn); }
+  .cardhead { display:flex; align-items:center; justify-content:space-between; margin-bottom: 12px; }
+  .cardhead h2 { margin: 0; }
+  .formgrid { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .formgrid .full { grid-column: 1 / -1; }
+  .tr-table td { padding: 7px 8px; }
+  .tr-table tr.total td { border-top: 1px solid #47505e; font-weight: 600; }
+  .tr-table tr.result td { font-size: 16px; font-weight: 600; }
+  .refund { color: var(--accent); } .owe { color: var(--danger); }
+  details.adjust summary { cursor: pointer; color: var(--muted); margin: 6px 0 10px; }
+  .adjgrid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px 14px; margin-bottom: 8px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--line);
+    padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .toast.err { border-color: var(--danger); color: var(--danger); }
+
+  .stopped { text-align: center; padding: 120px 20px; color: var(--muted); }
+  .stopped h2 { color: var(--text); }
+
+  .dot { display:none; width:7px; height:7px; border-radius:50%; background: var(--warn); margin-left:6px; vertical-align: middle; }
+  .dot.on { display:inline-block; }
+  .hscroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .mob { display: none; }
+  label.btn { display: inline-block; }
+  .preview-box { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .form { grid-template-columns: 1fr 1fr 1fr; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    body { font-size: 15px; -webkit-tap-highlight-color: transparent; }
+    .wrap { padding: calc(10px + env(safe-area-inset-top)) 12px calc(40px + env(safe-area-inset-bottom)); }
+    header { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    header h1 { font-size: 18px; }
+    header .tabs { order: 3; width: 100%; }
+    header .tabs button { flex: 1; padding: 8px; }
+    header .spacer { flex: 1; }
+    .weeknav { gap: 6px; justify-content: space-between; }
+    .weeknav .label { min-width: 0; font-size: 15px; }
+    .weeknav #thisWeek { display: none; }
+    .weeknav .btn { padding: 8px 14px; }
+    .stats { gap: 8px; margin-bottom: 12px; }
+    .stat { padding: 10px 12px; }
+    .stat .v { font-size: 21px; }
+    .stat .k, .stat .s { font-size: 12px; }
+    .card { padding: 12px; border-radius: 12px; margin-bottom: 12px; }
+    .form { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .form .field:first-child, .form .field:nth-child(6), .form .formbtns { grid-column: 1 / -1; }
+    .form .formbtns .btn { flex: 1; padding: 11px; }
+    .field input, .field select { padding: 10px; font-size: 16px; }
+    /* shifts table -> cards */
+    table.shifts thead { display: none; }
+    table.shifts tr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "day pay" "time hrs" "rates actions"; padding: 10px 0; border-bottom: 1px solid var(--line); gap: 2px 8px; }
+    table.shifts tr:last-child { border-bottom: 0; }
+    table.shifts td { border: 0; padding: 0; }
+    table.shifts td.day { grid-area: day; font-weight: 600; }
+    table.shifts td.pay { grid-area: pay; font-size: 16px; }
+    table.shifts td.time { grid-area: time; color: var(--muted); }
+    table.shifts td.hrs { grid-area: hrs; color: var(--muted); }
+    table.shifts td.brk { display: none; }
+    table.shifts td.rates { grid-area: rates; padding-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; }
+    table.shifts td.rates .chip { margin: 0; width: auto; }
+    table.shifts td.hrs { white-space: nowrap; font-size: 13.5px; }
+    table.shifts td.actions { grid-area: actions; align-self: end; }
+    table.shifts td.empty { grid-column: 1 / -1; }
+    table.shifts tr.editing { background: #23302b; border-radius: 8px; padding: 10px 8px; }
+    table.shifts tr.editing td { background: none; }
+    .mob { display: inline; }
+    table.weeks { min-width: 620px; }
+    .tr-table { font-size: 13.5px; }
+    .tr-table td { padding: 6px 4px; }
+    .adjgrid { grid-template-columns: 1fr 1fr; }
+    .modal-bg { padding: 0; }
+    .modal { border-radius: 0; min-height: 100%; width: 100% !important; padding: calc(16px + env(safe-area-inset-top)) 16px 24px; border: 0; }
+    .rates { grid-template-columns: 1fr 90px 80px; }
+    .inline input[type=time] { width: 120px; }
+    .formgrid { grid-template-columns: 1fr 1fr; }
+    .toast { bottom: calc(18px + env(safe-area-inset-bottom)); max-width: 92%; }
+    .chart { height: 160px; }
+    .fyrow { flex-wrap: wrap; }
+    .fyrow select { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header>
+    <h1>Work Tracker</h1>
+    <div class="tabs">
+      <button data-tab="week" class="active">Week</button>
+      <button data-tab="history">History</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="dataBtn" title="Back up / restore">Data<span class="dot" id="dataDot"></span></button>
+    <button class="btn" id="settingsBtn">Settings</button>
+  </header>
+
+  <!-- WEEK VIEW -->
+  <section id="tab-week">
+    <div class="weeknav">
+      <button class="btn" id="prevWeek" title="Previous week">‹</button>
+      <div>
+        <div class="label" id="weekLabel"></div>
+        <div class="sub" id="weekSub" style="text-align:center"></div>
+      </div>
+      <button class="btn" id="nextWeek" title="Next week">›</button>
+      <button class="btn ghost" id="thisWeek">This week</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Hours worked</div><div class="v" id="sHours">0</div><div class="s" id="sShifts"></div></div>
+      <div class="stat"><div class="k">Gross pay</div><div class="v" id="sGross">$0</div><div class="s" id="sAvg"></div></div>
+      <div class="stat"><div class="k" id="sTaxLabel">Est. tax withheld</div><div class="v" id="sTax">$0</div><div class="s" id="sTaxNote"></div></div>
+      <div class="stat net"><div class="k" id="sNetLabel">Est. take-home</div><div class="v" id="sNet">$0</div><div class="s" id="sNetNote">gross minus est. tax</div></div>
+    </div>
+
+    <div class="card">
+      <h2 id="formTitle">Add a shift</h2>
+      <div class="form">
+        <div class="field"><label>Date</label><input type="date" id="fDate"></div>
+        <div class="field"><label>Start</label><input type="time" id="fStart"></div>
+        <div class="field"><label>Finish</label><input type="time" id="fEnd"></div>
+        <div class="field"><label>Unpaid break (min)</label><input type="number" id="fBreak" min="0" step="5"></div>
+        <div class="field"><label>Extra $</label><input type="number" id="fExtra" min="0" step="0.01" placeholder="0.00" title="Allowances, bonuses etc."></div>
+        <div class="field"><label>Notes</label><input type="text" id="fNotes" placeholder="optional"></div>
+        <div class="formbtns">
+          <button class="btn primary" id="saveShift">Add shift</button>
+          <button class="btn ghost" id="cancelEdit" style="display:none">Cancel</button>
+        </div>
+      </div>
+      <div class="preview" id="preview"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Shifts this week</h2>
+        <table class="shifts">
+          <thead><tr><th>Day</th><th>Time</th><th class="num">Break</th><th class="num">Hours</th><th>Rates</th><th class="num">Pay</th><th></th></tr></thead>
+          <tbody id="shiftRows"></tbody>
+        </table>
+      </div>
+      <div>
+        <div class="card">
+          <div class="cardhead"><h2>Payslip</h2><button class="btn small" id="slipBtn">Add payslip</button></div>
+          <div id="slipBox"></div>
+        </div>
+        <div class="card">
+          <h2>Pay breakdown <span style="text-transform:none;letter-spacing:0;font-weight:400">(from shifts)</span></h2>
+          <div id="breakdown"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY VIEW -->
+  <section id="tab-history" style="display:none">
+    <div class="card">
+      <div class="fyrow">
+        <h2 style="margin:0">Financial year</h2>
+        <select id="fySelect" class="btn"></select>
+      </div>
+      <div class="stats" style="margin-bottom:6px">
+        <div class="stat"><div class="k">Hours</div><div class="v" id="fyHours">0</div><div class="s" id="fyWeeks"></div></div>
+        <div class="stat"><div class="k">Gross pay</div><div class="v" id="fyGross">$0</div><div class="s" id="fyAvg"></div></div>
+        <div class="stat"><div class="k">Est. tax withheld</div><div class="v" id="fyTax">$0</div></div>
+        <div class="stat net"><div class="k">Est. take-home</div><div class="v" id="fyNet">$0</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Tax return estimate</h2>
+      <div id="trBox"></div>
+      <details class="adjust" id="trAdjust">
+        <summary>Adjust: payslip year-to-date, other income, deductions</summary>
+        <div class="adjgrid">
+          <div class="field"><label>YTD gross from latest payslip</label><input type="number" step="0.01" min="0" id="trYtdGross" placeholder="optional"></div>
+          <div class="field"><label>YTD tax from latest payslip</label><input type="number" step="0.01" min="0" id="trYtdTax" placeholder="optional"></div>
+          <div class="field"><label>YTD figures are up to pay date</label><input type="date" id="trYtdDate"></div>
+          <div class="field"><label>Other income (interest etc.)</label><input type="number" step="0.01" min="0" id="trOtherInc" placeholder="0"></div>
+          <div class="field"><label>Tax withheld from other income</label><input type="number" step="0.01" min="0" id="trOtherTax" placeholder="0"></div>
+          <div class="field"><label>Work-related expenses</label><input type="number" step="0.01" min="0" id="trWork" placeholder="0"></div>
+          <div class="field"><label>Other deductions (donations etc.)</label><input type="number" step="0.01" min="0" id="trOtherDed" placeholder="0"></div>
+        </div>
+        <div class="hint">If your payslip shows year-to-date totals, entering them is the most accurate option. The tracker then only adds weeks paid after that date. Work expenses: you automatically get a $1,000 standard deduction from 2026–27, so only enter expenses here if they're more than $1,000.</div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Weekly gross pay</h2>
+      <svg class="chart" id="chart"></svg>
+    </div>
+    <div class="card">
+      <div class="cardhead"><h2>Weeks</h2><button class="btn small" id="slipBtn2">Add payslip</button></div>
+      <div class="hscroll"><table class="weeks">
+        <thead><tr><th>Week</th><th>Paid</th><th>Source</th><th class="num">Hours</th><th class="num">Gross</th><th class="num">Tax</th><th class="num">Take-home</th><th></th></tr></thead>
+        <tbody id="weekRows"></tbody>
+      </table></div>
+    </div>
+  </section>
+</div>
+
+<!-- SETTINGS -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h3>Pay settings</h3>
+    <p class="intro" id="settingsIntro">Set these to match your award or agreement (check a payslip). Penalty rates are a percentage of your base rate.</p>
+
+    <h4>Pay rules</h4>
+    <div class="inline">
+      <select id="sMode">
+        <option value="coles">Coles Retail Enterprise Agreement 2024</option>
+        <option value="custom">Custom rates</option>
+      </select>
+    </div>
+
+    <div id="colesRules">
+      <div class="inline" style="margin-top:10px">
+        <select id="cType"><option value="pt">Part-time / full-time</option><option value="casual">Casual</option></select>
+        <select id="cLevel">
+          <option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3 (Online CSA)</option>
+          <option value="4">Level 4</option><option value="5">Level 5</option><option value="6">Level 6</option>
+        </select>
+        base rate $ <input type="number" id="cBase" step="0.01" min="0" style="width:100px">
+      </div>
+      <div class="hint" id="cBaseHint"></div>
+      <div id="colesTable" style="margin-top:10px"></div>
+    </div>
+
+    <div id="customRules">
+    <h4>Rates</h4>
+    <div class="rates">
+      <div>Base hourly rate ($)</div><input type="number" id="sBase" step="0.01" min="0"><div class="money">per hour</div>
+      <div>Saturday</div><input type="number" id="sSat" step="1" min="0"><div class="money" id="mSat"></div>
+      <div>Sunday</div><input type="number" id="sSun" step="1" min="0"><div class="money" id="mSun"></div>
+      <div>Public holiday</div><input type="number" id="sPH" step="1" min="0"><div class="money" id="mPH"></div>
+    </div>
+    <div class="hint">Enter percentages, e.g. 125 = time and a quarter, 150 = time and a half, 225 = double time and a quarter.</div>
+
+    <h4>Out-of-hours loading</h4>
+    <div class="inline">
+      <label class="check"><input type="checkbox" id="sEveOn"> Between</label>
+      <input type="time" id="sEveFrom"> and <input type="time" id="sEveTo">
+      add <input type="number" id="sEve" step="1" min="0"> % <span class="money" id="mEve" style="color:var(--muted)"></span>
+    </div>
+    <div class="inline" style="margin-top:8px">
+      Applies on
+      <select id="sEveDays"><option value="all">every day (Mon–Sun)</option><option value="weekdays">weekdays only (Mon–Fri)</option></select>
+      <label class="check"><input type="checkbox" id="sEvePH"> also on public holidays</label>
+    </div>
+    <div class="hint">Added on top of the day's rate. For example, weekdays 6pm–11pm at +25% = 125%. If the window crosses midnight (e.g. 6pm to 7am), that's handled. Set "every day" only if the loading also stacks on Saturday/Sunday rates.</div>
+
+    <h4>Overtime</h4>
+    <div class="inline">
+      <label class="check"><input type="checkbox" id="sOtOn"> Hours past</label>
+      <input type="number" id="sOtAfter" step="0.5" min="0"> in one shift paid at
+      <input type="number" id="sOt" step="1" min="0"> % <span class="money" id="mOt" style="color:var(--muted)"></span>
+    </div>
+    <div class="hint">Overtime hours get whichever is higher: the overtime rate or the penalty rate for that time.</div>
+    </div>
+
+    <h4>Week and tax</h4>
+    <div class="inline">
+      Pay week starts on
+      <select id="sWeekStart">
+        <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+        <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option>
+      </select>
+      · paid <input type="number" id="sPayDelay" min="0" max="14" step="1"> days after the week ends
+    </div>
+    <div class="hint">The pay date decides which financial year a week counts towards for tax.</div>
+    <div class="inline" style="margin-top:8px">
+      <label class="check"><input type="checkbox" id="sTfn"> I claim the tax-free threshold with this employer</label>
+    </div>
+    <div class="hint">Tax is estimated with the ATO's 2026–27 weekly withholding formulas (Medicare levy included). It doesn't include HELP/student loan repayments or offsets.</div>
+
+    <h4>Public holidays (SA)</h4>
+    <div class="holtable">
+      <table>
+        <thead><tr><th style="width:150px">Date</th><th>Name</th><th style="width:105px">From</th><th style="width:30px"></th></tr></thead>
+        <tbody id="holRows"></tbody>
+      </table>
+    </div>
+    <div class="inline" style="margin-top:8px">
+      <button class="btn small" id="addHol">+ Add holiday</button>
+      <span class="hint" style="margin:0">"From" is for part-day holidays like Christmas Eve (7pm–midnight). Leave blank for all day. Check dates against SafeWork SA.</span>
+    </div>
+
+    <div class="foot">
+      <button class="btn ghost" id="cancelSettings">Cancel</button>
+      <button class="btn primary" id="saveSettings">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="slipModal">
+  <div class="modal" style="width:480px">
+    <h3 id="slipTitle">Add payslip</h3>
+    <p class="intro">For weeks where you only have the payslip totals. If you've also logged shifts for the week, the two are compared.</p>
+    <div class="formgrid">
+      <div class="field full"><label>Pay period starting</label><input type="date" id="pStart"><div class="hint" id="pPeriod"></div></div>
+      <div class="field"><label>Total hours</label><input type="number" step="0.01" min="0" id="pHours"></div>
+      <div class="field"><label>Gross pay ($)</label><input type="number" step="0.01" min="0" id="pGross"></div>
+      <div class="field"><label>Tax withheld ($)</label><input type="number" step="0.01" min="0" id="pTax"></div>
+      <div class="field"><label>Net pay</label><input type="text" id="pNet" disabled></div>
+      <div class="field full"><label>Notes</label><input type="text" id="pNotes" placeholder="optional"></div>
+    </div>
+    <div class="foot">
+      <button class="btn ghost danger" id="pDelete" style="margin-right:auto;display:none">Delete payslip</button>
+      <button class="btn ghost" id="pCancel">Cancel</button>
+      <button class="btn primary" id="pSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="dataModal">
+  <div class="modal" style="width:520px">
+    <h3>Your data</h3>
+    <p class="intro">Everything is stored only on this phone. Back up now and then (e.g. to Google Drive or email) in case the app's data gets cleared.</p>
+    <div class="note" id="dataSummary"></div>
+
+    <h4>Back up</h4>
+    <div class="inline">
+      <button class="btn primary" id="backupBtn">Back up now</button>
+      <button class="btn" id="exportPcBtn">Export for PC version</button>
+    </div>
+    <div class="hint">"Back up now" makes one file with everything. "Export for PC version" makes Work Log.md, Payslips.md and settings.json, the same files your PC tracker uses.</div>
+
+    <h4>Restore / import</h4>
+    <div class="inline">
+      <label class="btn" for="importFile">Choose files…</label>
+      <input type="file" id="importFile" multiple accept=".json,.md,.txt,application/json,text/markdown,text/plain" style="display:none">
+    </div>
+    <div class="hint">Pick a backup file, or the Work Log.md, Payslips.md and settings.json from your PC tracker (you can pick several at once).</div>
+    <div id="importPreview"></div>
+
+    <div class="foot"><button class="btn ghost" id="dataClose">Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= Defaults ================= */
+const SA_HOLIDAYS = [
+  ["2026-01-01","New Year's Day",""],["2026-01-26","Australia Day",""],["2026-03-09","Adelaide Cup Day",""],
+  ["2026-04-03","Good Friday",""],["2026-04-04","Easter Saturday",""],["2026-04-05","Easter Sunday",""],["2026-04-06","Easter Monday",""],
+  ["2026-04-25","Anzac Day",""],["2026-06-08","King's Birthday",""],["2026-10-05","Labour Day",""],
+  ["2026-12-24","Christmas Eve","19:00"],["2026-12-25","Christmas Day",""],["2026-12-26","Proclamation Day",""],
+  ["2026-12-28","Proclamation Day (additional)",""],["2026-12-31","New Year's Eve","19:00"],
+  ["2027-01-01","New Year's Day",""],["2027-01-26","Australia Day",""],["2027-03-08","Adelaide Cup Day",""],
+  ["2027-03-26","Good Friday",""],["2027-03-27","Easter Saturday",""],["2027-03-28","Easter Sunday",""],["2027-03-29","Easter Monday",""],
+  ["2027-04-25","Anzac Day",""],["2027-06-14","King's Birthday",""],["2027-10-04","Labour Day",""],
+  ["2027-12-24","Christmas Eve","19:00"],["2027-12-25","Christmas Day",""],["2027-12-26","Proclamation Day",""],
+  ["2027-12-27","Christmas Day (additional)",""],["2027-12-28","Proclamation Day (additional)",""],["2027-12-31","New Year's Eve","19:00"],
+].map(([date,name,from]) => ({date,name,from}));
+
+const DEFAULT_SETTINGS = {
+  mode: "coles", colesType: "pt", colesLevel: 3,
+  baseRate: 0,
+  sat: 125, sun: 150, ph: 225,
+  eveOn: true, eveFrom: "18:00", eveTo: "23:00", eveAdd: 25, eveDays: "weekdays", evePH: false,
+  otOn: false, otAfter: 8, ot: 150,
+  weekStart: 1, payDelay: 2,
+  taxFreeThreshold: true,
+  taxReturn: {},
+  holidays: SA_HOLIDAYS,
+};
+
+/* ATO Schedule 1 weekly coefficients, payments from 1 July 2026. [lessThan, a, b] */
+const TAX_SCALE2 = [[362,0,0],[538,0.15,54.3462],[673,0.25,108.2135],[721,0.17,54.3473],[865,0.179,60.8377],
+  [1282,0.3227,185.1935],[2596,0.32,181.7319],[3653,0.39,363.4627],[Infinity,0.47,655.7704]];
+const TAX_SCALE1 = [[188,0.15,0.15],[371,0.2084,11.0185],[515,0.179,0.1066],[932,0.3227,74.1674],
+  [2246,0.32,71.6508],[3303,0.39,228.8816],[Infinity,0.47,493.1893]];
+
+const CATS = {
+  ord: { label: "Ordinary", short: "Ord", cls: "c-ord" },
+  eve: { label: "Out of hours", short: "OOH", cls: "c-eve" },
+  sat: { label: "Saturday", cls: "c-sat" },
+  sat_o: { label: "Saturday + out of hours", short: "Sat+OOH", cls: "c-sat" },
+  sun: { label: "Sunday",   cls: "c-sun" },
+  sun_o: { label: "Sunday + out of hours", short: "Sun+OOH", cls: "c-sun" },
+  ph:  { label: "Public holiday", short: "PH", cls: "c-ph" },
+  ph_o: { label: "Public holiday + out of hours", short: "PH+OOH", cls: "c-ph" },
+  ot:  { label: "Overtime", cls: "c-ot" },
+};
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+/* ================= State ================= */
+let shifts = [];       // {id,date,start,end,breakMin,extra,notes}
+let payslips = [];     // {start,hours,gross,tax,notes}  start = pay period start
+let settings = null;
+let weekStart = null;  // "YYYY-MM-DD"
+let editingId = null;
+let nextId = 1;
+let firstRun = false;
+
+/* ================= Date helpers (pure, no timezone surprises) ================= */
+const parseD = s => { const [y,m,d] = s.split("-").map(Number); return new Date(Date.UTC(y, m-1, d)); };
+const fmtD = dt => dt.toISOString().slice(0,10);
+const addDays = (s, n) => { const d = parseD(s); d.setUTCDate(d.getUTCDate()+n); return fmtD(d); };
+const dow = s => parseD(s).getUTCDay();
+const todayStr = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`; };
+const toMin = t => { if (!t) return null; const [h,m] = t.split(":").map(Number); return h*60+m; };
+const niceDate = s => { const d = parseD(s); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+const niceDateY = s => { const d = parseD(s); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+function weekOf(dateStr) {
+  const back = (dow(dateStr) - settings.weekStart + 7) % 7;
+  return addDays(dateStr, -back);
+}
+function fyOf(dateStr) { const [y,m] = dateStr.split("-").map(Number); return m >= 7 ? y : y-1; } // FY starting July of y
+const payDateOf = ws => addDays(ws, 6 + (Number(settings.payDelay) || 0));
+const fyOfWeek = ws => fyOf(payDateOf(ws));
+
+/* ================= Formatting ================= */
+const money = n => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-AU", {minimumFractionDigits:2, maximumFractionDigits:2});
+const money0 = n => "$" + Math.round(n).toLocaleString("en-AU");
+const hrs = m => { const h = m/60; return (Math.round(h*100)/100).toString(); };
+const hm = m => { m = Math.round(m); const h = Math.floor(m/60), r = m%60; return r ? `${h}h ${r}m` : `${h}h`; };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ================= Pay calculation ================= */
+function holidayMap() {
+  const m = {};
+  for (const h of settings.holidays || []) if (h.date) m[h.date] = h;
+  return m;
+}
+function inWindow(minOfDay, from, to) {
+  const f = toMin(from), t = toMin(to);
+  if (f == null || t == null || f === t) return false;
+  return f < t ? (minOfDay >= f && minOfDay < t) : (minOfDay >= f || minOfDay < t);
+}
+// Base category for the day, then the out-of-hours loading is added on top where it applies.
+function categoryAt(dateStr, minOfDay, hols) {
+  const h = hols[dateStr];
+  const d = dow(dateStr);
+  let base = "ord";
+  if (h && (!h.from || minOfDay >= toMin(h.from))) base = "ph";
+  else if (d === 0) base = "sun";
+  else if (d === 6) base = "sat";
+  const ooh = settings.eveOn && inWindow(minOfDay, settings.eveFrom, settings.eveTo)
+    && (settings.eveDays !== "weekdays" || base === "ord")
+    && (base !== "ph" || settings.evePH);
+  if (!ooh) return base;
+  return base === "ord" ? "eve" : base + "_o";
+}
+function pctFor(cat) {
+  const add = Number(settings.eveAdd) || 0;
+  return { ord: 100, eve: 100 + add, sat: settings.sat, sat_o: settings.sat + add,
+           sun: settings.sun, sun_o: settings.sun + add, ph: settings.ph, ph_o: settings.ph + add }[cat] ?? 100;
+}
+
+/* Returns {minutes, pay, cats:{cat:{min,pay}}, valid} */
+/* Coles Retail Enterprise Agreement 2024 (clauses 3.3.1, 4.2.3, 4.9).
+   Printed 2024 base rates, lifted each July by the Retail Award increase (cl 3.4.1):
+   July 2024 +3.75%, July 2025 +3.5%, July 2026 +4.75%. */
+const COLES_2024 = { 1: 25.27, 2: 25.88, 3: 26.28, 4: 26.80, 5: 27.89, 6: 28.31 };
+const COLES_RISES = [1.0375, 1.035, 1.0475];
+function colesBase(level) { let r = COLES_2024[level] || 0; for (const f of COLES_RISES) r = Math.round(r * f * 100) / 100; return r; }
+const COLES_PCT = {
+  pt:     { ord: 100, eve: 125, sat: 125, sun: 150, ph: 225, otMS: 150, otMS2: 200, otSun: 200, otPH: 250 },
+  casual: { ord: 125, eve: 150, sat: 150, sun: 175, ph: 250, otMS: 175, otMS2: 225, otSun: 225, otPH: 275 },
+};
+// Returns {key, pct, ot} for one minute. ot = true when outside the spread of hours (paid as overtime).
+function colesAt(dateStr, minOfDay, hols, otSoFar) {
+  const P = COLES_PCT[settings.colesType] || COLES_PCT.pt;
+  const h = hols[dateStr];
+  const d = dow(dateStr);
+  const isPH = h && (!h.from || minOfDay >= toMin(h.from));
+  const spreadStart = d === 0 ? 9*60 : 7*60, spreadEnd = 23*60;
+  const outside = minOfDay < spreadStart || minOfDay >= spreadEnd;
+  if (outside) {
+    if (isPH) return { key: "ot" + P.otPH, pct: P.otPH, ot: true };
+    if (d === 0) return { key: "ot" + P.otSun, pct: P.otSun, ot: true };
+    const pct = otSoFar < 180 ? P.otMS : P.otMS2;
+    return { key: "ot" + pct, pct, ot: true };
+  }
+  if (isPH) return { key: "ph", pct: P.ph };
+  if (d === 0) return { key: "sun", pct: P.sun };
+  if (d === 6) return { key: "sat", pct: P.sat };
+  if (minOfDay >= 18*60) return { key: "eve", pct: P.eve };
+  return { key: "ord", pct: P.ord };
+}
+function catInfo(k) {
+  if (k === "eve" && settings.mode === "coles") return { label: "Evening (6–11pm)", short: "Eve", cls: "c-eve" };
+  if (CATS[k]) return CATS[k];
+  if (k.startsWith("ot")) return { label: `Overtime ${k.slice(2)}%`, short: "OT", cls: "c-ot" };
+  return { label: k, cls: "c-ord" };
+}
+
+function calcShift(s, hols = holidayMap()) {
+  const res = { minutes: 0, pay: 0, cats: {}, valid: false, overnight: false };
+  const st = toMin(s.start); let en = toMin(s.end);
+  if (!s.date || st == null || en == null) return res;
+  if (en <= st) { en += 1440; res.overnight = true; }
+  const total = en - st;
+  const brk = Math.min(Math.max(0, Number(s.breakMin) || 0), total);
+
+  // Build the list of minutes worked; the unpaid break is taken out of the middle of the shift.
+  const mid = st + Math.floor(total/2);
+  const bStart = mid - Math.floor(brk/2), bEnd = bStart + brk;
+  const minutes = [];
+  if (settings.mode === "coles") {
+    const rate = Number(settings.baseRate) || 0;
+    const otByDay = {};
+    for (let m = st; m < en; m++) {
+      if (m >= bStart && m < bEnd) continue;
+      const day = addDays(s.date, Math.floor(m/1440));
+      const r = colesAt(day, m % 1440, hols, otByDay[day] || 0);
+      if (r.ot) otByDay[day] = (otByDay[day] || 0) + 1;
+      const c = res.cats[r.key] || (res.cats[r.key] = { min: 0, pay: 0, pct: r.pct });
+      c.min += 1; c.pay += rate * r.pct / 100 / 60;
+      res.minutes++;
+    }
+    res.pay = Object.values(res.cats).reduce((a,c) => a + c.pay, 0) + (Number(s.extra) || 0);
+    res.extra = Number(s.extra) || 0;
+    res.valid = true;
+    return res;
+  }
+  for (let m = st; m < en; m++) {
+    if (m >= bStart && m < bEnd) continue;
+    const day = addDays(s.date, Math.floor(m/1440));
+    minutes.push(categoryAt(day, m % 1440, hols));
+  }
+  const otFrom = settings.otOn ? Math.round((Number(settings.otAfter)||0) * 60) : Infinity;
+  const rate = Number(settings.baseRate) || 0;
+  minutes.forEach((cat, i) => {
+    let pct = pctFor(cat), key = cat;
+    if (i >= otFrom && Number(settings.ot) > pct) { pct = Number(settings.ot); key = "ot"; }
+    const c = res.cats[key] || (res.cats[key] = { min: 0, pay: 0, pct });
+    c.min += 1; c.pay += rate * pct / 100 / 60;
+  });
+  res.minutes = minutes.length;
+  res.pay = Object.values(res.cats).reduce((a,c) => a + c.pay, 0) + (Number(s.extra) || 0);
+  res.extra = Number(s.extra) || 0;
+  res.valid = true;
+  return res;
+}
+
+function weeklyTax(gross) {
+  if (gross <= 0) return 0;
+  const x = Math.floor(gross) + 0.99;
+  const scale = settings.taxFreeThreshold ? TAX_SCALE2 : TAX_SCALE1;
+  for (const [lt, a, b] of scale) {
+    if (x < lt) return Math.max(0, Math.round(a*x - b));
+  }
+  return 0;
+}
+
+function summarizeWeek(ws) {
+  const we = addDays(ws, 6);
+  const hols = holidayMap();
+  const list = shifts.filter(s => s.date >= ws && s.date <= we).sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start));
+  let minutes = 0, gross = 0, extra = 0; const cats = {};
+  const rows = list.map(s => {
+    const r = calcShift(s, hols);
+    minutes += r.minutes; gross += r.pay; extra += r.extra || 0;
+    for (const [k,c] of Object.entries(r.cats)) {
+      const t = cats[k] || (cats[k] = {min:0, pay:0, pct:c.pct});
+      t.min += c.min; t.pay += c.pay;
+    }
+    return { s, r };
+  });
+  gross = Math.round(gross*100)/100;
+  const est = { minutes, gross, tax: weeklyTax(gross) };
+  const slip = payslips.find(p => p.start === ws) || null;
+  let source = "shifts", match = null;
+  if (slip) {
+    source = rows.length ? "both" : "payslip";
+    if (rows.length) match = Math.abs(slip.gross - est.gross) < 1 && Math.abs(slip.hours*60 - est.minutes) < 1;
+  }
+  const act = slip ? { minutes: Math.round(slip.hours*60), gross: slip.gross, tax: slip.tax } : est;
+  return { ws, we, payDate: payDateOf(ws), rows, cats, extra, est, slip, source, match,
+           minutes: act.minutes, gross: act.gross, tax: act.tax, net: act.gross - act.tax };
+}
+
+/* ================= On-phone storage ================= */
+const STORE_KEY = "work-tracker-data";
+const META_KEY = "work-tracker-meta";
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch { return null; }
+}
+function persistAll() {
+  const data = {
+    version: 1, savedAt: new Date().toISOString(),
+    shifts: shifts.map(({ id, ...s }) => s), payslips, settings,
+  };
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
+  catch (e) { toast("Couldn't save on this phone: " + e.message, true); }
+  updateDataDot();
+}
+function getMeta() { try { return JSON.parse(localStorage.getItem(META_KEY) || "{}"); } catch { return {}; } }
+function setMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify({ ...getMeta(), ...m })); } catch {} }
+async function saveShifts() { persistAll(); }
+async function saveSettingsToDisk() { persistAll(); }
+
+/* ================= Rendering: week ================= */
+function chips(cats) {
+  return Object.entries(cats).map(([k,c]) => { const ci = catInfo(k); return `<span class="chip ${ci.cls}" title="${ci.label} @ ${c.pct}%">${ci.short || ci.label.slice(0,3)} ${hrs(c.min)}h</span>`; }).join("");
+}
+
+function renderWeek() {
+  const w = summarizeWeek(weekStart);
+  const hols = holidayMap();
+  document.getElementById("weekLabel").textContent = `${niceDate(w.ws)} – ${niceDateY(w.we)}`;
+  const tw = weekOf(todayStr());
+  const diff = Math.round((parseD(w.ws) - parseD(tw)) / (7*864e5));
+  document.getElementById("weekSub").textContent = diff === 0 ? "This week" : diff === -1 ? "Last week" : diff === 1 ? "Next week" : (diff < 0 ? `${-diff} weeks ago` : `In ${diff} weeks`);
+
+  const fromSlip = !!w.slip;
+  $("sHours").textContent = hrs(w.minutes);
+  $("sShifts").textContent = fromSlip ? `from payslip · ${w.rows.length} shift${w.rows.length===1?"":"s"} logged` : `${w.rows.length} shift${w.rows.length===1?"":"s"}`;
+  $("sGross").textContent = money(w.gross);
+  $("sAvg").textContent = (fromSlip ? "from payslip · " : "") + (w.minutes ? `avg ${money(w.gross / (w.minutes/60))}/h` : "");
+  $("sTaxLabel").textContent = fromSlip ? "Tax withheld" : "Est. tax withheld";
+  $("sTax").textContent = money(w.tax);
+  $("sTaxNote").textContent = fromSlip ? "from payslip" : (settings.taxFreeThreshold ? "tax-free threshold claimed" : "no tax-free threshold");
+  $("sNetLabel").textContent = fromSlip ? "Take-home" : "Est. take-home";
+  $("sNet").textContent = money(w.net);
+  $("sNetNote").textContent = fromSlip ? `paid ${DAYS[dow(w.payDate)]} ${niceDate(w.payDate)}` : `pay day ${DAYS[dow(w.payDate)]} ${niceDate(w.payDate)}`;
+  renderSlipBox(w);
+
+  const tb = document.getElementById("shiftRows");
+  if (!w.rows.length) {
+    tb.innerHTML = `<tr><td colspan="7" class="empty">No shifts this week yet.</td></tr>`;
+  } else {
+    tb.innerHTML = w.rows.map(({s, r}) => {
+      const h = hols[s.date];
+      return `<tr class="${s.id===editingId?"editing":""}">
+        <td class="day"><span class="daypill">${DAYS[dow(s.date)]}</span>${niceDate(s.date)}${h ? `<div class="hol">${esc(h.name)}</div>` : ""}</td>
+        <td class="time"><span style="white-space:nowrap">${s.start}–${s.end}</span>${r.overnight ? ` <span class="note">(+1)</span>` : ""}${s.notes ? `<div class="note">${esc(s.notes)}</div>` : ""}</td>
+        <td class="num brk">${s.breakMin ? s.breakMin+"m" : "—"}</td>
+        <td class="num hrs">${hrs(r.minutes)}<span class="mob"> h${s.breakMin ? ` · ${s.breakMin}m break` : ""}</span></td>
+        <td class="rates">${chips(r.cats)}${r.extra ? `<span class="chip c-ord">+${money(r.extra)}</span>` : ""}</td>
+        <td class="num pay"><b>${money(r.pay)}</b></td>
+        <td class="actions">
+          <button class="btn small ghost" onclick="startEdit(${s.id})">Edit</button>
+          <button class="btn small ghost danger" onclick="delShift(${s.id})">✕</button>
+        </td></tr>`;
+    }).join("");
+  }
+
+  const bd = document.getElementById("breakdown");
+  const order = ["ord","eve","sat","sat_o","sun","sun_o","ph","ph_o","ot"];
+  const keys = Object.keys(w.cats).sort((a,b) => { const ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b); });
+  const lines = keys.map(k => {
+    const c = w.cats[k];
+    return `<div class="bdrow"><div><span class="chip ${catInfo(k).cls}">${catInfo(k).label}</span> ${hm(c.min)}
+      <div class="r">${c.pct}% · ${money(settings.baseRate * c.pct/100)}/h</div></div><div><b>${money(c.pay)}</b></div></div>`;
+  });
+  if (w.extra) lines.push(`<div class="bdrow"><div>Extras / allowances</div><div><b>${money(w.extra)}</b></div></div>`);
+  if (lines.length) {
+    lines.push(`<div class="bdrow"><div>Gross</div><div><b>${money(w.est.gross)}</b></div></div>`);
+    lines.push(`<div class="bdrow"><div>Est. tax</div><div>−${money(w.est.tax)}</div></div>`);
+    lines.push(`<div class="bdrow"><div><b>Est. take-home</b></div><div style="color:var(--accent)"><b>${money(w.est.gross - w.est.tax)}</b></div></div>`);
+  }
+  bd.innerHTML = lines.join("") || `<div class="empty">Nothing yet.</div>`;
+  updatePreview();
+}
+
+/* ================= Payslips ================= */
+function renderSlipBox(w) {
+  const box = $("slipBox");
+  $("slipBtn").textContent = w.slip ? "Edit payslip" : "Add payslip";
+  if (!w.slip) {
+    box.innerHTML = `<div class="note">No payslip entered for this week. You'll be paid ${DAYS[dow(w.payDate)]} ${niceDateY(w.payDate)}.</div>`;
+    return;
+  }
+  const sl = w.slip;
+  if (!w.rows.length) {
+    box.innerHTML = `<div class="bdrow"><div>Hours</div><div>${sl.hours}</div></div>
+      <div class="bdrow"><div>Gross</div><div><b>${money(sl.gross)}</b></div></div>
+      <div class="bdrow"><div>Tax withheld</div><div>${money(sl.tax)}</div></div>
+      <div class="bdrow"><div>Net</div><div class="refund"><b>${money(sl.gross - sl.tax)}</b></div></div>
+      ${sl.notes ? `<div class="msg">${esc(sl.notes)}</div>` : ""}
+      <div class="msg">No shifts logged this week, so the payslip figures are used.</div>`;
+    return;
+  }
+  const d = (a, b, fmt, tol) => { const x = b - a; return Math.abs(x) < tol ? `<span class="diff-ok">✓</span>` : `<span class="diff-bad">${x > 0 ? "+" : "−"}${fmt(Math.abs(x))}</span>`; };
+  const hDiff = d(w.est.minutes/60, sl.hours, v => (Math.round(v*100)/100) + "h", 0.02);
+  const gDiff = d(w.est.gross, sl.gross, money, 1);
+  const tDiff = d(w.est.tax, sl.tax, money, 2);
+  const gap = sl.gross - w.est.gross;
+  let msg;
+  if (w.match) msg = `<div class="msg" style="color:var(--accent)">Payslip matches your logged shifts.</div>`;
+  else if (Math.abs(sl.hours*60 - w.est.minutes) >= 1) msg = `<div class="msg warn">Hours don't match. Check whether a shift is missing or a break was recorded differently.</div>`;
+  else if (gap < 0) msg = `<div class="msg warn">Payslip is ${money(-gap)} less than your shifts add up to. Check the rates on the payslip, or your rates in Settings.</div>`;
+  else msg = `<div class="msg warn">Payslip is ${money(gap)} more than your shifts add up to. Your rates in Settings may be lower than your actual rates.</div>`;
+  box.innerHTML = `<table class="cmp">
+      <thead><tr><th></th><th class="num">Shifts</th><th class="num">Payslip</th><th class="num">Diff</th></tr></thead>
+      <tbody>
+        <tr><td>Hours</td><td class="num">${hrs(w.est.minutes)}</td><td class="num">${sl.hours}</td><td class="num">${hDiff}</td></tr>
+        <tr><td>Gross</td><td class="num">${money(w.est.gross)}</td><td class="num">${money(sl.gross)}</td><td class="num">${gDiff}</td></tr>
+        <tr><td>Tax</td><td class="num">${money(w.est.tax)}</td><td class="num">${money(sl.tax)}</td><td class="num">${tDiff}</td></tr>
+      </tbody></table>${msg}${Math.abs(sl.tax - w.est.tax) >= 2 ? `<div class="msg">Tax withheld differs from the ATO formula estimate. That's normal if you haven't claimed the tax-free threshold with this job, or you've asked for extra tax to be withheld. Otherwise it's worth asking payroll.</div>` : ""}${sl.notes ? `<div class="msg">${esc(sl.notes)}</div>` : ""}`;
+}
+
+let slipEditing = null; // start date of slip being edited
+function openSlip(ws) {
+  ws = ws || weekStart;
+  const sl = payslips.find(p => p.start === ws);
+  slipEditing = sl ? ws : null;
+  $("slipTitle").textContent = sl ? "Edit payslip" : "Add payslip";
+  $("pStart").value = ws;
+  $("pHours").value = sl ? sl.hours : "";
+  $("pGross").value = sl ? sl.gross : "";
+  $("pTax").value = sl ? sl.tax : "";
+  $("pNotes").value = sl ? sl.notes || "" : "";
+  $("pDelete").style.display = sl ? "" : "none";
+  updateSlipHints();
+  $("slipModal").classList.add("open");
+  setTimeout(() => $(sl ? "pGross" : "pHours").focus(), 50);
+}
+function updateSlipHints() {
+  const v = $("pStart").value;
+  if (v) {
+    const ws = weekOf(v), pd = payDateOf(ws);
+    const ex = payslips.find(p => p.start === ws && ws !== slipEditing);
+    $("pPeriod").innerHTML = `${DAYS[dow(ws)]} ${niceDate(ws)} – ${DAYS[dow(addDays(ws,6))]} ${niceDateY(addDays(ws,6))} · paid ${DAYS[dow(pd)]} ${niceDate(pd)}`
+      + (ex ? ` · <span style="color:var(--warn)">replaces the payslip already entered for this week</span>` : "");
+  } else $("pPeriod").textContent = "";
+  const g = parseFloat($("pGross").value) || 0, t = parseFloat($("pTax").value) || 0;
+  $("pNet").value = g ? money(g - t) : "";
+}
+async function savePayslipsToDisk() { persistAll(); }
+async function saveSlip() {
+  const v = $("pStart").value;
+  const gross = parseFloat($("pGross").value);
+  if (!v) { toast("Pick the pay period", true); return; }
+  if (!(gross >= 0) || $("pGross").value === "") { toast("Enter the gross pay", true); return; }
+  const ws = weekOf(v);
+  const slip = { start: ws, hours: parseFloat($("pHours").value) || 0, gross,
+                 tax: parseFloat($("pTax").value) || 0, notes: $("pNotes").value.trim() };
+  payslips = payslips.filter(p => p.start !== ws && p.start !== slipEditing);
+  payslips.push(slip);
+  $("slipModal").classList.remove("open");
+  weekStart = ws;
+  renderAll();
+  toast("Payslip saved");
+  await savePayslipsToDisk();
+}
+async function deleteSlip() {
+  const old = payslips.find(p => p.start === slipEditing);
+  payslips = payslips.filter(p => p.start !== slipEditing);
+  $("slipModal").classList.remove("open");
+  renderAll();
+  await savePayslipsToDisk();
+  if (old) toastUndo("Payslip deleted", async () => { payslips.push(old); renderAll(); await savePayslipsToDisk(); });
+}
+
+/* ================= Tax return estimate ================= */
+// Resident rates. low = rate on $18,201–$45,000. wato = Working Australians tax offset (from 2027–28).
+const TAX_YEARS = {
+  2025: { low: 0.16, stdDed: 0,    wato: 0,   label: "2025–26" },
+  2026: { low: 0.15, stdDed: 1000, wato: 0,   label: "2026–27" },
+  2027: { low: 0.14, stdDed: 1000, wato: 250, label: "2027–28" },
+};
+const ML_LOWER = 28011, ML_UPPER = 35013;
+function taxYear(fy) { return TAX_YEARS[fy] || TAX_YEARS[fy < 2025 ? 2025 : 2027]; }
+function incomeTax(ti, low) {
+  if (ti <= 18200) return 0;
+  const b45 = low * 26800;
+  if (ti <= 45000) return low * (ti - 18200);
+  if (ti <= 135000) return b45 + 0.30 * (ti - 45000);
+  if (ti <= 190000) return b45 + 27000 + 0.37 * (ti - 135000);
+  return b45 + 27000 + 20350 + 0.45 * (ti - 190000);
+}
+function lito(ti) {
+  if (ti <= 37500) return 700;
+  if (ti <= 45000) return 700 - 0.05 * (ti - 37500);
+  if (ti <= 66667) return Math.max(0, 325 - 0.015 * (ti - 45000));
+  return 0;
+}
+function medicare(ti) {
+  if (ti <= ML_LOWER) return 0;
+  if (ti <= ML_UPPER) return 0.10 * (ti - ML_LOWER);
+  return 0.02 * ti;
+}
+function taxReturn(fy, income, withheld, inp) {
+  const ty = taxYear(fy);
+  const other = Number(inp.otherInc) || 0;
+  const work = Number(inp.work) || 0;
+  const workDed = Math.max(work, ty.stdDed);
+  const ded = workDed + (Number(inp.otherDed) || 0);
+  const ti = Math.max(0, Math.floor(income + other - ded));
+  const it = incomeTax(ti, ty.low);
+  const l = Math.min(lito(ti), it);
+  const w = Math.min(ty.wato, it - l);
+  const ml = medicare(ti);
+  const payable = Math.max(0, it - l - w) + ml;
+  const paid = withheld + (Number(inp.otherTax) || 0);
+  return { income, other, workDed, stdUsed: ty.stdDed && work <= ty.stdDed, ded, ti, it, l, w, ml, payable, paid, result: paid - payable };
+}
+function trInputs(fy) {
+  settings.taxReturn = settings.taxReturn || {};
+  return settings.taxReturn[fy] || (settings.taxReturn[fy] = {});
+}
+function renderTaxReturn(fy, weeks) {
+  const inp = trInputs(fy);
+  const fyEnd = `${fy+1}-06-30`, today = todayStr();
+  const ytdG = Number(inp.ytdGross) || 0, ytdT = Number(inp.ytdTax) || 0, ytdDate = inp.ytdDate || "";
+  const useYtd = ytdG > 0;
+  // With payslip YTD: count that, plus recorded weeks paid after the YTD date.
+  const counted = useYtd ? weeks.filter(w => ytdDate && w.payDate > ytdDate) : weeks;
+  const income = (useYtd ? ytdG : 0) + counted.reduce((a,w) => a + w.gross, 0);
+  const withheld = (useYtd ? ytdT : 0) + counted.reduce((a,w) => a + w.tax, 0);
+  const ty = taxYear(fy);
+
+  const cols = [{ name: "So far", r: taxReturn(fy, income, withheld, inp) }];
+  // Projection: average of the last 8 recorded weeks, carried through to 30 June.
+  const lastPaid = weeks.length ? weeks[weeks.length-1].payDate : (useYtd && ytdDate ? ytdDate : null);
+  const from = [today, lastPaid].filter(Boolean).sort().pop();
+  const remaining = from < fyEnd ? Math.floor((parseD(fyEnd) - parseD(from)) / (7*864e5)) : 0;
+  const recent = weeks.filter(w => w.gross > 0).slice(-8);
+  let projNote = "";
+  if (remaining > 0 && recent.length) {
+    const avg = recent.reduce((a,w) => a + w.gross, 0) / recent.length;
+    cols.push({ name: "Projected to 30 June", r: taxReturn(fy, income + avg*remaining, withheld + weeklyTax(Math.round(avg*100)/100)*remaining, inp) });
+    projNote = `Projection assumes ${remaining} more weeks at your recent average of ${money(avg)} gross per week.`;
+  }
+
+  const row = (label, f, cls = "") => `<tr class="${cls}"><td>${label}</td>${cols.map(c => `<td class="num">${f(c.r)}</td>`).join("")}</tr>`;
+  const res = r => r.result >= 0 ? `<span class="refund">${money(r.result)} refund</span>` : `<span class="owe">${money(-r.result)} to pay</span>`;
+  let warn = "";
+  const firstFYweek = weeks[0];
+  const fyStart = `${fy}-07-01`;
+  if (!useYtd && (!firstFYweek || firstFYweek.ws > addDays(fyStart, 7)) && today > fyStart) {
+    warn = `<div class="msg warn">Your records for ${ty.label} ${firstFYweek ? `start at the week of ${niceDateY(firstFYweek.ws)}` : "are empty"}. Any earlier weeks aren't counted. For an accurate figure, add the missing payslips or enter the year-to-date totals from your latest payslip under Adjust.</div>`;
+  }
+  if (useYtd && !ytdDate) warn = `<div class="msg warn">Enter the pay date your YTD figures are up to, so later weeks aren't counted twice.</div>`;
+
+  $("trBox").innerHTML = `
+    <table class="tr-table">
+      <thead><tr><th></th>${cols.map(c => `<th class="num">${c.name}</th>`).join("")}</tr></thead>
+      <tbody>
+        ${row(useYtd ? `Wages <span class="note">(payslip YTD to ${ytdDate ? niceDate(ytdDate) : "?"}${counted.length ? ` + ${counted.length} later week${counted.length===1?"":"s"}` : ""})</span>` : "Wages", r => money(r.income))}
+        ${cols[0].r.other ? row("Other income", r => money(r.other)) : ""}
+        ${row(cols[0].r.stdUsed ? "Deductions <span class=\"note\">(incl. $1,000 standard deduction)</span>" : "Deductions", r => "−" + money(r.ded))}
+        ${row("Taxable income", r => money(r.ti), "total")}
+        ${row("Income tax", r => money(r.it))}
+        ${row("Low income tax offset", r => r.l ? "−" + money(r.l) : money(0))}
+        ${ty.wato ? row("Working Australians tax offset", r => r.w ? "−" + money(r.w) : money(0)) : ""}
+        ${row("Medicare levy", r => money(r.ml))}
+        ${row("Tax payable", r => money(r.payable), "total")}
+        ${row("Tax withheld", r => money(r.paid))}
+        ${row("Estimated result", res, "total result")}
+      </tbody>
+    </table>
+    ${warn}
+    <div class="hint">${projNote} Uses ${ty.label} resident rates and assumes you're an Australian resident for tax, with no HELP debt, private health cover questions or other offsets. A rough guide only. Your actual return is worked out by the ATO.</div>`;
+
+  // fill adjust inputs (without clobbering while typing)
+  const map = { trYtdGross: "ytdGross", trYtdTax: "ytdTax", trYtdDate: "ytdDate", trOtherInc: "otherInc", trOtherTax: "otherTax", trWork: "work", trOtherDed: "otherDed" };
+  for (const [id, k] of Object.entries(map)) if (document.activeElement !== $(id)) $(id).value = inp[k] ?? "";
+}
+let trTimer;
+function onTrInput() {
+  const fy = Number($("fySelect").value);
+  const inp = trInputs(fy);
+  const map = { trYtdGross: "ytdGross", trYtdTax: "ytdTax", trYtdDate: "ytdDate", trOtherInc: "otherInc", trOtherTax: "otherTax", trWork: "work", trOtherDed: "otherDed" };
+  for (const [id, k] of Object.entries(map)) { const v = $(id).value; if (v === "") delete inp[k]; else inp[k] = id === "trYtdDate" ? v : parseFloat(v); }
+  renderHistory();
+  clearTimeout(trTimer); trTimer = setTimeout(saveSettingsToDisk, 600);
+}
+
+/* ================= Shift form ================= */
+const $ = id => document.getElementById(id);
+function formShift() {
+  return { date: $("fDate").value, start: $("fStart").value, end: $("fEnd").value,
+    breakMin: parseInt($("fBreak").value || "0", 10) || 0,
+    extra: parseFloat($("fExtra").value || "0") || 0, notes: $("fNotes").value.trim() };
+}
+function updatePreview() {
+  const s = formShift();
+  const r = calcShift(s);
+  const p = $("preview");
+  if (!r.valid) { p.innerHTML = ""; return; }
+  if (!settings.baseRate) { p.innerHTML = `Set your base rate in <b>Settings</b> to see pay.`; return; }
+  p.innerHTML = `${DAYS[dow(s.date)]} ${niceDate(s.date)}${r.overnight ? " (finishes next day)" : ""}: <b>${hm(r.minutes)}</b> paid → <b>${money(r.pay)}</b> &nbsp; ${chips(r.cats)}`;
+}
+function resetForm(keepDate) {
+  editingId = null;
+  $("formTitle").textContent = "Add a shift";
+  $("saveShift").textContent = "Add shift";
+  $("cancelEdit").style.display = "none";
+  const last = JSON.parse(localStorageGet("wt-last") || "{}");
+  if (!keepDate) $("fDate").value = todayStr();
+  $("fStart").value = last.start || "09:00";
+  $("fEnd").value = last.end || "17:00";
+  $("fBreak").value = last.breakMin ?? 30;
+  $("fExtra").value = ""; $("fNotes").value = "";
+}
+function localStorageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+async function submitShift() {
+  const s = formShift();
+  if (!s.date || !s.start || !s.end) { toast("Date, start and finish are needed", true); return; }
+  if (s.start === s.end) { toast("Start and finish can't be the same", true); return; }
+  if (editingId != null) {
+    Object.assign(shifts.find(x => x.id === editingId), s);
+    toast("Shift updated");
+  } else {
+    shifts.push({ id: nextId++, ...s });
+    toast("Shift added");
+  }
+  localStorageSet("wt-last", JSON.stringify({ start: s.start, end: s.end, breakMin: s.breakMin }));
+  weekStart = weekOf(s.date);
+  resetForm(true);
+  renderAll();
+  await saveShifts();
+}
+window.startEdit = id => {
+  const s = shifts.find(x => x.id === id); if (!s) return;
+  editingId = id;
+  $("fDate").value = s.date; $("fStart").value = s.start; $("fEnd").value = s.end;
+  $("fBreak").value = s.breakMin; $("fExtra").value = s.extra || ""; $("fNotes").value = s.notes || "";
+  $("formTitle").textContent = "Edit shift"; $("saveShift").textContent = "Save changes";
+  $("cancelEdit").style.display = "";
+  renderWeek();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+window.delShift = async id => {
+  const s = shifts.find(x => x.id === id); if (!s) return;
+  shifts = shifts.filter(x => x.id !== id);
+  if (editingId === id) resetForm();
+  renderAll();
+  await saveShifts();
+  toastUndo(`Deleted ${DAYS[dow(s.date)]} ${niceDate(s.date)} shift`, async () => { shifts.push(s); renderAll(); await saveShifts(); });
+};
+
+/* ================= Rendering: history ================= */
+function allWeeks() {
+  const set = new Set([...shifts.map(s => weekOf(s.date)), ...payslips.map(p => weekOf(p.start))]);
+  return [...set].sort();
+}
+function fyLabel(y) { return `${y}–${String((y+1)%100).padStart(2,"0")}`; }
+function renderHistory() {
+  const sel = $("fySelect");
+  const fys = [...new Set([fyOf(todayStr()), ...allWeeks().map(fyOfWeek)])].sort((a,b) => b-a);
+  const cur = sel.value ? Number(sel.value) : fys[0];
+  sel.innerHTML = fys.map(y => `<option value="${y}" ${y===cur?"selected":""}>${fyLabel(y)} (1 Jul ${y} – 30 Jun ${y+1})</option>`).join("");
+
+  // Weeks count towards the financial year of their pay date.
+  const weeks = allWeeks().map(summarizeWeek).filter(w => fyOf(w.payDate) === cur);
+  const tot = weeks.reduce((a,w) => ({ m: a.m+w.minutes, g: a.g+w.gross, t: a.t+w.tax }), {m:0,g:0,t:0});
+  $("fyHours").textContent = hrs(tot.m);
+  $("fyWeeks").textContent = `${weeks.length} week${weeks.length===1?"":"s"} worked`;
+  $("fyGross").textContent = money(tot.g);
+  $("fyAvg").textContent = weeks.length ? `avg ${money(tot.g/weeks.length)}/week` : "";
+  $("fyTax").textContent = money(tot.t);
+  $("fyTax").previousElementSibling.textContent = weeks.some(w => w.slip) ? "Tax withheld" : "Est. tax withheld";
+  $("fyNet").textContent = money(tot.g - tot.t);
+
+  $("weekRows").innerHTML = weeks.length ? [...weeks].reverse().map(w => `<tr>
+      <td>${niceDate(w.ws)} – ${niceDateY(w.we)}</td>
+      <td class="note">${niceDate(w.payDate)}</td>
+      <td>${w.source === "shifts" ? `<span class="badge">Shifts (est.)</span>` : w.source === "payslip" ? `<span class="badge slip">Payslip</span>` : w.match ? `<span class="badge ok">Payslip ✓</span>` : `<span class="badge warn">Payslip ≠ shifts</span>`}</td>
+      <td class="num">${hrs(w.minutes)}</td>
+      <td class="num">${money(w.gross)}</td><td class="num">${money(w.tax)}</td>
+      <td class="num"><b>${money(w.net)}</b></td>
+      <td class="actions"><button class="btn small ghost" onclick="gotoWeek('${w.ws}')">Open</button></td></tr>`).join("")
+    : `<tr><td colspan="8" class="empty">Nothing recorded in this financial year.</td></tr>`;
+
+  drawChart(weeks);
+  renderTaxReturn(cur, weeks);
+}
+window.gotoWeek = ws => { weekStart = ws; switchTab("week"); };
+
+function drawChart(weeks) {
+  const svg = $("chart");
+  const W = svg.clientWidth || 900, H = 190, padL = 46, padB = 22, padT = 10;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  if (!weeks.length) { svg.innerHTML = `<text x="${W/2}" y="${H/2}" text-anchor="middle">No data yet</text>`; return; }
+  const max = Math.max(...weeks.map(w => w.gross), 1);
+  const raw = max / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(f => f*mag).find(v => v >= raw);
+  const top = step * 4;
+  const n = weeks.length, bw = Math.min(70, (W - padL - 8) / n);
+  let out = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = top * i/4, y = H - padB - (H-padB-padT) * i/4;
+    out += `<line x1="${padL}" x2="${W-4}" y1="${y}" y2="${y}" stroke="#2e333d" stroke-width="1"/>`;
+    out += `<text x="${padL-6}" y="${y+3}" text-anchor="end">${money0(v)}</text>`;
+  }
+  const labelEvery = Math.ceil(n / 12);
+  weeks.forEach((w, i) => {
+    const h = (H-padB-padT) * w.gross / top, x = padL + i*bw + bw*0.15, y = H - padB - h;
+    out += `<rect x="${x}" y="${y}" width="${Math.max(2, bw*0.7)}" height="${h}" rx="3" fill="#4fb38a"><title>${niceDate(w.ws)}: ${money(w.gross)} gross, ${hrs(w.minutes)}h</title></rect>`;
+    if (i % labelEvery === 0) out += `<text x="${x + bw*0.35}" y="${H-6}" text-anchor="middle">${niceDate(w.ws)}</text>`;
+  });
+  svg.innerHTML = out;
+}
+
+/* ================= Settings modal ================= */
+function openSettings() {
+  const s = settings;
+  $("sMode").value = s.mode || "custom"; $("cType").value = s.colesType || "pt"; $("cLevel").value = String(s.colesLevel || 3);
+  $("cBase").value = s.mode === "coles" && s.baseRate ? s.baseRate : colesBase(Number($("cLevel").value));
+  updateModeUI();
+  $("sBase").value = s.baseRate || ""; $("sSat").value = s.sat; $("sSun").value = s.sun; $("sPH").value = s.ph;
+  $("sEveOn").checked = s.eveOn; $("sEveFrom").value = s.eveFrom; $("sEveTo").value = s.eveTo; $("sEve").value = s.eveAdd;
+  $("sEveDays").value = s.eveDays || "all"; $("sEvePH").checked = !!s.evePH;
+  $("sOtOn").checked = s.otOn; $("sOtAfter").value = s.otAfter; $("sOt").value = s.ot;
+  $("sWeekStart").value = String(s.weekStart); $("sTfn").checked = !!s.taxFreeThreshold; $("sPayDelay").value = s.payDelay ?? 2;
+  $("settingsIntro").textContent = firstRun
+    ? "Welcome! Set up your pay rules below. Already using the PC version? Close this and tap Data → Choose files to bring your history and settings across."
+    : "Set these to match your award or agreement (check a payslip). Penalty rates are a percentage of your base rate.";
+  renderHolRows((s.holidays || []).map(h => ({...h})));
+  updateMoneyHints();
+  $("settingsModal").classList.add("open");
+  setTimeout(() => $("sBase").focus(), 50);
+}
+function renderHolRows(hols) {
+  hols.sort((a,b) => (a.date||"9").localeCompare(b.date||"9"));
+  $("holRows").innerHTML = hols.map(h => `<tr>
+    <td><input type="date" value="${esc(h.date)}" class="hDate"></td>
+    <td><input type="text" value="${esc(h.name)}" class="hName" placeholder="Holiday name"></td>
+    <td><input type="time" value="${esc(h.from)}" class="hFrom"></td>
+    <td><button class="btn small ghost danger" onclick="this.closest('tr').remove()">✕</button></td></tr>`).join("");
+}
+function readHolRows() {
+  return [...$("holRows").querySelectorAll("tr")].map(tr => ({
+    date: tr.querySelector(".hDate").value, name: tr.querySelector(".hName").value.trim(), from: tr.querySelector(".hFrom").value,
+  })).filter(h => h.date);
+}
+function updateMoneyHints() {
+  const b = parseFloat($("sBase").value) || 0;
+  const f = id => b ? money(b * (parseFloat($(id).value)||0) / 100) + "/h" : "";
+  $("mSat").textContent = f("sSat"); $("mSun").textContent = f("sSun"); $("mPH").textContent = f("sPH");
+  $("mEve").textContent = b ? "+" + money(b * (parseFloat($("sEve").value)||0) / 100) + "/h" : ""; $("mOt").textContent = f("sOt");
+}
+function updateModeUI() {
+  const coles = $("sMode").value === "coles";
+  $("colesRules").style.display = coles ? "" : "none";
+  $("customRules").style.display = coles ? "none" : "";
+  if (!coles) return;
+  const lvl = Number($("cLevel").value), std = colesBase(lvl);
+  const base = parseFloat($("cBase").value) || 0;
+  $("cBaseHint").innerHTML = `Agreement rate for Level ${lvl} from July 2026: <b>${money(std)}</b>/h. Your payslip shows your exact base rate. If it's different, enter it above.`
+    + (Math.abs(base - std) >= 0.01 && base ? ` <a href="#" id="cReset" style="color:var(--accent)">Use ${money(std)}</a>` : "");
+  const r = $("cReset"); if (r) r.onclick = e => { e.preventDefault(); $("cBase").value = std; updateModeUI(); };
+  const P = COLES_PCT[$("cType").value];
+  const row = (when, pct) => `<tr><td>${when}</td><td class="num">${pct}%</td><td class="num">${base ? money(base*pct/100) : ""}</td></tr>`;
+  $("colesTable").innerHTML = `<table class="cmp"><thead><tr><th>When</th><th class="num">Rate</th><th class="num">Per hour</th></tr></thead><tbody>
+    ${row("Mon–Fri 7am–6pm", P.ord)}${row("Mon–Fri 6pm–11pm", P.eve)}${row("Saturday 7am–11pm", P.sat)}
+    ${row("Sunday 9am–11pm", P.sun)}${row("Public holiday 7am–11pm (Sun 9am)", P.ph)}
+    ${row("Before 7am / after 11pm Mon–Sat: overtime, first 3h", P.otMS)}${row("… after 3h of overtime", P.otMS2)}
+    ${row("Sunday before 9am / after 11pm: overtime", P.otSun)}${row("Public holiday outside 7am–11pm: overtime", P.otPH)}
+  </tbody></table>`;
+}
+async function saveSettingsFromModal() {
+  if ($("sMode").value === "coles") $("sBase").value = $("cBase").value;
+  const base = parseFloat($("sBase").value);
+  if (!(base > 0)) { toast("Enter your base hourly rate", true); $("sBase").focus(); return; }
+  const num = (id, d) => { const v = parseFloat($(id).value); return isFinite(v) ? v : d; };
+  settings = {
+    mode: $("sMode").value, colesType: $("cType").value, colesLevel: Number($("cLevel").value),
+    baseRate: base, sat: num("sSat",100), sun: num("sSun",100), ph: num("sPH",100),
+    eveOn: $("sEveOn").checked, eveFrom: $("sEveFrom").value || "18:00", eveTo: $("sEveTo").value || "09:00", eveAdd: num("sEve",0),
+    eveDays: $("sEveDays").value, evePH: $("sEvePH").checked,
+    otOn: $("sOtOn").checked, otAfter: num("sOtAfter",8), ot: num("sOt",150),
+    weekStart: Number($("sWeekStart").value), taxFreeThreshold: $("sTfn").checked,
+    payDelay: Math.max(0, parseInt($("sPayDelay").value || "2", 10) || 0),
+    holidays: readHolRows(),
+    taxReturn: settings.taxReturn || {},
+  };
+  firstRun = false;
+  $("settingsModal").classList.remove("open");
+  weekStart = weekOf(weekStart);
+  renderAll();
+  await saveSettingsToDisk();
+  await saveShifts(); // refresh Hours/Pay columns in the Markdown file
+  toast("Settings saved");
+}
+
+/* ================= Misc UI ================= */
+let toastTimer;
+function toast(msg, err) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast", 2200);
+}
+function toastUndo(msg, undo) {
+  const t = $("toast"); t.innerHTML = `${esc(msg)} &nbsp;<button class="btn small" id="undoBtn">Undo</button>`;
+  t.className = "toast show"; t.style.pointerEvents = "auto";
+  $("undoBtn").onclick = () => { undo(); t.className = "toast"; t.style.pointerEvents = "none"; };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; t.style.pointerEvents = "none"; }, 5000);
+}
+function switchTab(tab) {
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  $("tab-week").style.display = tab === "week" ? "" : "none";
+  $("tab-history").style.display = tab === "history" ? "" : "none";
+  renderAll();
+}
+function renderAll() {
+  renderWeek();
+  if ($("tab-history").style.display !== "none") renderHistory();
+}
+
+/* ================= Wire up ================= */
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+$("prevWeek").onclick = () => { weekStart = addDays(weekStart, -7); renderWeek(); };
+$("nextWeek").onclick = () => { weekStart = addDays(weekStart, 7); renderWeek(); };
+$("thisWeek").onclick = () => { weekStart = weekOf(todayStr()); renderWeek(); };
+$("saveShift").onclick = submitShift;
+$("cancelEdit").onclick = () => { resetForm(); renderWeek(); };
+["fDate","fStart","fEnd","fBreak","fExtra"].forEach(id => $(id).addEventListener("input", updatePreview));
+document.querySelectorAll(".form input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") submitShift(); }));
+$("settingsBtn").onclick = openSettings;
+$("cancelSettings").onclick = () => { $("settingsModal").classList.remove("open"); };
+$("saveSettings").onclick = saveSettingsFromModal;
+$("sMode").onchange = updateModeUI; $("cType").onchange = updateModeUI; $("cBase").oninput = updateModeUI;
+$("cLevel").onchange = () => { $("cBase").value = colesBase(Number($("cLevel").value)); updateModeUI(); };
+$("addHol").onclick = () => { const cur = readHolRows(); cur.push({date:"",name:"",from:""}); renderHolRows(cur); $("holRows").lastElementChild?.querySelector(".hDate").focus(); };
+["sBase","sSat","sSun","sPH","sEve","sOt"].forEach(id => $(id).addEventListener("input", updateMoneyHints));
+$("fySelect").onchange = renderHistory;
+$("slipBtn").onclick = () => openSlip(weekStart);
+$("slipBtn2").onclick = () => {
+  // Suggest the most recent past week that doesn't have a payslip yet.
+  let ws = addDays(weekOf(todayStr()), -7);
+  for (let i = 0; i < 104 && payslips.some(p => p.start === ws); i++) ws = addDays(ws, -7);
+  openSlip(ws);
+};
+$("pCancel").onclick = () => $("slipModal").classList.remove("open");
+$("pSave").onclick = saveSlip;
+$("pDelete").onclick = deleteSlip;
+["pStart","pGross","pTax"].forEach(id => $(id).addEventListener("input", updateSlipHints));
+document.querySelectorAll("#slipModal input").forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") saveSlip(); }));
+["trYtdGross","trYtdTax","trYtdDate","trOtherInc","trOtherTax","trWork","trOtherDed"].forEach(id => $(id).addEventListener("input", onTrInput));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("settingsModal").classList.contains("open")) $("cancelSettings").click();
+  if (e.key === "Escape" && $("slipModal").classList.contains("open")) $("slipModal").classList.remove("open");
+  if (e.key === "Escape" && $("dataModal").classList.contains("open")) $("dataModal").classList.remove("open");
+  if (document.activeElement.tagName === "INPUT") return;
+  if (e.key === "ArrowLeft") $("prevWeek").click();
+  if (e.key === "ArrowRight") $("nextWeek").click();
+});
+window.addEventListener("resize", () => { if ($("tab-history").style.display !== "none") renderHistory(); });
+
+/* ================= Backup, restore, PC export ================= */
+const LOG_COLUMNS = ["Date", "Start", "End", "Break (min)", "Extra $", "Hours", "Pay", "Notes"];
+const SLIP_COLUMNS = ["Period start", "Period end", "Pay date", "Hours", "Gross", "Tax withheld", "Net", "Notes"];
+const mdEsc = v => String(v ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ").trim();
+function splitRow(line) {
+  line = line.trim();
+  if (line.startsWith("|")) line = line.slice(1);
+  if (line.endsWith("|") && !line.endsWith("\\|")) line = line.slice(0, -1);
+  return line.split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
+}
+const num = v => { const n = parseFloat(String(v ?? "").replace(/[$,]/g, "")); return isFinite(n) ? n : 0; };
+function mdRows(text) {
+  return text.split(/\r?\n/).filter(l => l.trim().startsWith("|")).map(splitRow).filter(c => /^\d{4}-\d{2}-\d{2}$/.test(c[0] || ""));
+}
+function parseWorkLog(text) {
+  return mdRows(text).map(c => ({ date: c[0], start: c[1] || "", end: c[2] || "", breakMin: Math.round(num(c[3])), extra: num(c[4]), notes: c[7] || "" }))
+    .filter(s => /^\d\d:\d\d$/.test(s.start) && /^\d\d:\d\d$/.test(s.end));
+}
+function parsePayslips(text) {
+  return mdRows(text).map(c => ({ start: c[0], hours: num(c[3]), gross: num(c[4]), tax: num(c[5]), notes: c[7] || "" }));
+}
+function workLogMd() {
+  const hols = holidayMap();
+  const rows = [...shifts].sort((a,b) => (a.date+a.start).localeCompare(b.date+b.start)).map(s => {
+    const r = calcShift(s, hols);
+    return "| " + [s.date, s.start, s.end, String(s.breakMin || 0), s.extra ? Number(s.extra).toFixed(2) : "", hrs(r.minutes), r.pay.toFixed(2), mdEsc(s.notes)].join(" | ") + " |";
+  });
+  return ["# Work Log", "", "Edited by Work Tracker. Hours and Pay are calculated from your settings when saved.", "",
+    "| " + LOG_COLUMNS.join(" | ") + " |", "|" + LOG_COLUMNS.map(() => "---").join("|") + "|", ...rows].join("\n") + "\n";
+}
+function payslipsMd() {
+  const rows = [...payslips].sort((a,b) => a.start.localeCompare(b.start)).map(p =>
+    "| " + [p.start, addDays(p.start, 6), payDateOf(p.start), String(+p.hours || 0), (+p.gross).toFixed(2), (+p.tax).toFixed(2), (p.gross - p.tax).toFixed(2), mdEsc(p.notes)].join(" | ") + " |");
+  return ["# Payslips", "", "Entered in Work Tracker. One row per weekly pay period.", "",
+    "| " + SLIP_COLUMNS.join(" | ") + " |", "|" + SLIP_COLUMNS.map(() => "---").join("|") + "|", ...rows].join("\n") + "\n";
+}
+async function shareOrDownload(files, title) {
+  // files: [{name, text, type}]
+  const fileObjs = files.map(f => new File([f.text], f.name, { type: f.type }));
+  if (navigator.canShare && navigator.canShare({ files: fileObjs })) {
+    try { await navigator.share({ files: fileObjs, title }); return true; }
+    catch (e) { if (e.name === "AbortError") return false; }
+  }
+  for (const f of fileObjs) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    await new Promise(r => setTimeout(r, 400));
+  }
+  return true;
+}
+async function doBackup() {
+  const data = { app: "work-tracker", version: 1, exportedAt: new Date().toISOString(),
+    shifts: shifts.map(({ id, ...s }) => s), payslips, settings };
+  const ok = await shareOrDownload([{ name: `Work Tracker backup ${todayStr()}.json`, text: JSON.stringify(data, null, 2), type: "application/json" }], "Work Tracker backup");
+  if (ok) { setMeta({ lastBackup: new Date().toISOString() }); updateDataDot(); renderDataSummary(); toast("Backup created"); }
+}
+async function doExportPc() {
+  const ok = await shareOrDownload([
+    { name: "Work Log.md", text: workLogMd(), type: "text/markdown" },
+    { name: "Payslips.md", text: payslipsMd(), type: "text/markdown" },
+    { name: "settings.json", text: JSON.stringify(settings, null, 2), type: "application/json" },
+  ], "Work Tracker files");
+  if (ok) { setMeta({ lastBackup: new Date().toISOString() }); updateDataDot(); renderDataSummary(); toast("Files exported"); }
+}
+
+let pendingImport = null;
+async function readImport(fileList) {
+  const found = { shifts: null, payslips: null, settings: null, names: [] };
+  for (const f of fileList) {
+    const text = await f.text();
+    const name = f.name.toLowerCase();
+    let parsed = null;
+    if (name.endsWith(".json") || text.trim().startsWith("{")) { try { parsed = JSON.parse(text); } catch {} }
+    if (parsed && (parsed.app === "work-tracker" || parsed.shifts || parsed.payslips)) {
+      if (parsed.shifts) found.shifts = (found.shifts || []).concat(parsed.shifts);
+      if (parsed.payslips) found.payslips = (found.payslips || []).concat(parsed.payslips);
+      if (parsed.settings) found.settings = parsed.settings;
+    } else if (parsed && (parsed.baseRate !== undefined || parsed.holidays)) {
+      found.settings = parsed;
+    } else if (/period start|# payslips/i.test(text)) {
+      found.payslips = (found.payslips || []).concat(parsePayslips(text));
+    } else if (mdRows(text).length || /# work log/i.test(text)) {
+      found.shifts = (found.shifts || []).concat(parseWorkLog(text));
+    } else { toast(`Didn't recognise ${f.name}`, true); continue; }
+    found.names.push(f.name);
+  }
+  if (!found.names.length) return;
+  pendingImport = found;
+  const parts = [];
+  if (found.shifts) parts.push(`${found.shifts.length} shift${found.shifts.length===1?"":"s"}`);
+  if (found.payslips) parts.push(`${found.payslips.length} payslip${found.payslips.length===1?"":"s"}`);
+  if (found.settings) parts.push("your settings");
+  $("importPreview").innerHTML = `<div class="preview-box">
+    <div>Found <b>${parts.join(", ")}</b> in ${found.names.map(esc).join(", ")}.</div>
+    <div class="hint">"Add" keeps what's on this phone and adds anything new (matching shifts/payslips are updated). "Replace" swaps out those kinds of data entirely.</div>
+    <div class="inline" style="margin-top:10px">
+      <button class="btn primary" id="impMerge">Add to my data</button>
+      <button class="btn danger" id="impReplace">Replace</button>
+      <button class="btn ghost" id="impCancel">Cancel</button>
+    </div></div>`;
+  $("impMerge").onclick = () => applyImport(false);
+  $("impReplace").onclick = () => applyImport(true);
+  $("impCancel").onclick = () => { pendingImport = null; $("importPreview").innerHTML = ""; };
+}
+function cleanShift(s) {
+  return { date: s.date, start: s.start, end: s.end, breakMin: Math.round(num(s.breakMin)), extra: num(s.extra), notes: s.notes || "" };
+}
+function cleanSlip(p) { return { start: p.start, hours: num(p.hours), gross: num(p.gross), tax: num(p.tax), notes: p.notes || "" }; }
+function applyImport(replace) {
+  const f = pendingImport; if (!f) return;
+  if (f.settings) settings = migrateSettings(f.settings);
+  if (f.shifts) {
+    const incoming = f.shifts.map(cleanShift);
+    if (replace) shifts = [];
+    const key = s => s.date + " " + s.start;
+    const byKey = new Map(shifts.map(s => [key(s), s]));
+    for (const s of incoming) {
+      const ex = byKey.get(key(s));
+      if (ex) Object.assign(ex, s); else { const n = { id: nextId++, ...s }; shifts.push(n); byKey.set(key(s), n); }
+    }
+  }
+  if (f.payslips) {
+    const incoming = f.payslips.map(cleanSlip);
+    if (replace) payslips = [];
+    for (const p of incoming) { payslips = payslips.filter(x => x.start !== p.start); payslips.push(p); }
+  }
+  pendingImport = null;
+  $("importPreview").innerHTML = "";
+  firstRun = !settings.baseRate;
+  persistAll();
+  weekStart = weekOf(todayStr());
+  renderAll(); renderDataSummary();
+  toast("Imported");
+}
+function renderDataSummary() {
+  const m = getMeta();
+  const last = m.lastBackup ? niceDateY(m.lastBackup.slice(0,10)) : "never";
+  $("dataSummary").innerHTML = `On this phone: <b>${shifts.length}</b> shift${shifts.length===1?"":"s"}, <b>${payslips.length}</b> payslip${payslips.length===1?"":"s"}. Last backup: <b>${last}</b>.`;
+}
+function updateDataDot() {
+  const m = getMeta();
+  const has = shifts.length || payslips.length;
+  const stale = !m.lastBackup || (Date.now() - Date.parse(m.lastBackup)) > 14 * 864e5;
+  $("dataDot").classList.toggle("on", !!(has && stale));
+}
+$("dataBtn").onclick = () => { renderDataSummary(); $("importPreview").innerHTML = ""; $("dataModal").classList.add("open"); };
+$("dataClose").onclick = () => $("dataModal").classList.remove("open");
+$("backupBtn").onclick = doBackup;
+$("exportPcBtn").onclick = doExportPc;
+$("importFile").onchange = async e => { if (e.target.files.length) await readImport([...e.target.files]); e.target.value = ""; };
+
+/* Swipe left/right on the week summary to change week */
+(() => {
+  let x0 = null, y0 = null;
+  const area = document.querySelector(".stats");
+  area.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  area.addEventListener("touchend", e => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? $("nextWeek") : $("prevWeek")).click();
+    x0 = null;
+  });
+})();
+
+function migrateSettings(saved) {
+  const out = saved ? { ...DEFAULT_SETTINGS, ...saved } : { ...DEFAULT_SETTINGS };
+  if (saved && saved.eveAdd === undefined && saved.eve !== undefined) {
+    out.eveAdd = Math.max(0, Number(saved.eve) - 100);
+    out.eveDays = "all";
+  }
+  delete out.eve;
+  if (saved && !saved.mode) out.mode = "custom";
+  return out;
+}
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+(async function init() {
+  try {
+    const data = loadStore() || {};
+    settings = migrateSettings(data.settings);
+    firstRun = !data.settings || !settings.baseRate;
+    shifts = (data.shifts || []).map(s => ({ id: nextId++, ...s }));
+    payslips = data.payslips || [];
+  } catch (e) {
+    settings = { ...DEFAULT_SETTINGS };
+  }
+  weekStart = weekOf(todayStr());
+  resetForm();
+  renderAll();
+  updateDataDot();
+  if (firstRun) openSettings();
+})();
+</script>
+</body>
+</html>
